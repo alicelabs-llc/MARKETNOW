@@ -12,7 +12,7 @@ export async function executeSynthetic({req,env,store,review,newId=()=>crypto.ra
  if(!await store.create(id,h,now()+120000))return j({error:'fixture_not_created'},503);
  const before=await store.consume(id,h);
  if(before)return j({error:'unexpected_preapproval'},500);
- const approved=await review(new Request(env.APPROVAL_REVIEW_ORIGIN+'/api/revisar',{method:'POST',headers:req.headers,body:JSON.stringify({id,h:undefined,digest:h,decision:'approve'})}));
+ const approved=await review(new Request(env.APPROVAL_REVIEW_ORIGIN+'/api/revisar',{method:'POST',headers:{'Origin':env.APPROVAL_REVIEW_ORIGIN,'Content-Type':'application/json','CF-Access-JWT-Assertion':req.headers.get('cf-access-jwt-assertion')??''},body:JSON.stringify({id,digest:h,decision:'approve'})}));
  if(approved.status!==200)return j({error:'approval_not_recorded'},approved.status);
  const altered=await store.consume(id,changed);
  if(altered)return j({error:'unexpected_altered_acceptance'},500);
@@ -22,7 +22,7 @@ export async function executeSynthetic({req,env,store,review,newId=()=>crypto.ra
  return j({id,modo:'solo-simulación',sinAprobacion:before?'permitido':'bloqueado',aprobada:true,facturaCambiada:altered?'permitida':'bloqueada',consumos:dispatched,reintento:replay?'permitido':'bloqueado',pagosReales:0},dispatched===1&&!replay?200:500);
 }
 export function buildWorker({verifier=createReviewerVerifier,storeFactory=makeD1ApprovalStore,reviewFactory=makeReviewerRoute}={}){
- let verify, stored, review;
+ const contexts=new WeakMap();
  return {async fetch(req,env){
  const u=new URL(req.url);
  if(u.origin!==env.APPROVAL_REVIEW_ORIGIN)return j({error:'not_found'},404);
@@ -33,14 +33,16 @@ export function buildWorker({verifier=createReviewerVerifier,storeFactory=makeD1
  if(u.pathname==='/demo.js')return new Response(script,{headers:{...head,'content-type':'text/javascript; charset=utf-8'}});
  if(env.APPROVAL_REVIEW_ENABLED!=='true')return j({error:'disabled'},503);
  if(req.headers.get('origin')!==u.origin||req.headers.get('content-type')!=='application/json')return j({error:'not_allowed'},403);
+ let ctx=contexts.get(env);
+ if(!ctx){ctx={};contexts.set(env,ctx);}
  try{
- verify??=verifier({issuer:env.APPROVAL_ACCESS_ISSUER,audience:env.APPROVAL_ACCESS_AUD,reviewerSubjects:JSON.parse(env.APPROVAL_REVIEWER_SUBJECTS)});
- await verify(req.headers.get('cf-access-jwt-assertion'));
+ ctx.verify??=verifier({issuer:env.APPROVAL_ACCESS_ISSUER,audience:env.APPROVAL_ACCESS_AUD,reviewerSubjects:JSON.parse(env.APPROVAL_REVIEWER_SUBJECTS)});
+ await ctx.verify(req.headers.get('cf-access-jwt-assertion'));
  }catch{return j({error:'reviewer_not_verified'},403);}
  try{
- stored??=storeFactory(env.APPROVAL_DB,{reviewerTagSecret:env.APPROVAL_REVIEWER_TAG_SECRET});
- review??=reviewFactory(env);
- return await executeSynthetic({req,env,store:stored,review});
+ ctx.stored??=storeFactory(env.APPROVAL_DB,{reviewerTagSecret:env.APPROVAL_REVIEWER_TAG_SECRET});
+ ctx.review??=reviewFactory(env);
+ return await executeSynthetic({req,env,store:ctx.stored,review:ctx.review});
  }catch{return j({error:'test_unavailable'},503);}
  }};
 }

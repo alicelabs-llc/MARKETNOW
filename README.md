@@ -10,6 +10,16 @@
 
 > Este repositorio contiene el servidor MCP, SDKs, integraciones y material de seguridad. El sitio del marketplace y sus pipelines de catálogo viven en el repositorio separado `eddyflores100-lang/marketnow`.
 
+## Empieza por una búsqueda, no por una integración
+
+¿Estás evaluando una skill para tu agente? Abre el [catálogo de MarketNow](https://marketnow.site), busca una capacidad concreta —por ejemplo, gestión de incidencias— y revisa la ficha y sus instrucciones de instalación antes de habilitarla. Para repetir la consulta desde un cliente MCP, empieza por [la configuración del servidor](mcp-server/README.md) y usa las herramientas de búsqueda y consulta de metadatos.
+
+Para comprobar credenciales, distingue una firma válida de una decisión de confianza. El modo de confianza requiere una clave de CA obtenida por un canal independiente y, cuando corresponda, evidencia de revocación. Un registro en el catálogo no sustituye la revisión de los permisos que tendrá la herramienta.
+
+[Ver estado del servicio](https://status.marketnow.site) · [Paquete MCP](https://www.npmjs.com/package/marketnow-mcp) · [Reportar un problema reproducible](https://github.com/alicelabs-llc/MARKETNOW/issues)
+
+Si el flujo te resulta útil, una estrella te ayuda a volver al repositorio.
+
 ## Qué contiene este repositorio
 
 | Área | Responsabilidad |

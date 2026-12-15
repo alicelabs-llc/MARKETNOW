@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import { SignJWT, generateKeyPair } from 'jose';
+import {bindReviewerVerifier} from './access-approval.mjs';
+const iss='https://test.cloudflareaccess.com',aud='test-audience',sub='reviewer-test';
+const good=await generateKeyPair('RS256'),bad=await generateKeyPair('RS256');
+const verify=bindReviewerVerifier({issuer:iss,audience:aud,reviewerSubjects:[sub],keys:good.publicKey});
+const token=(opts={})=>new SignJWT({}).setProtectedHeader({alg:'RS256'}).setIssuer(opts.iss??iss).setAudience(opts.aud??aud).setSubject(opts.sub??sub).setIssuedAt().setExpirationTime(opts.exp??'2m').sign(opts.privateKey??good.privateKey);
+test('trusted reviewer',async()=>assert.equal(await verify(await token()),sub));
+test('wrong audience',async()=>assert.rejects(verify(await token({aud:'other'}))));
+test('wrong issuer',async()=>assert.rejects(verify(await token({iss:'https://other.cloudflareaccess.com'}))));
+test('unknown reviewer',async()=>assert.rejects(verify(await token({sub:'not-allowed'}))));
+test('expired token',async()=>assert.rejects(verify(await token({exp:Math.floor(Date.now()/1000)-3}))));
+test('untrusted issuer signing key',async()=>assert.rejects(verify(await token({privateKey:bad.privateKey}))));

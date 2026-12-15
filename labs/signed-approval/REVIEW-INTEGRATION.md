@@ -1,0 +1,7 @@
+# Shared store and reviewer identity: pilot only
+
+The D1 migration adds its own tables and transactional audit triggers. Decisions and consumption use a conditional update with RETURNING; trigger writes increase D1's meta.changes so that value is intentionally not used as the count. Keep production operations disabled. No invoice contents or reviewer tokens are stored; reviewer subjects are tagged using a secret-backed HMAC.
+
+Set up an existing Cloudflare Access application's issuer and audience and explicitly allow only authorized reviewer subject IDs. The reviewer backend must verify the signed Access app token from the request, constrain POST requests to the authenticated same-origin application, and call decide with the exact ID and action digest. Do not expose that capability as an agent tool. The key for reviewer tags is a server-side binding. Consume must be invoked only after ATC authorization is checked again; dispatch only if consume returns true. Bind a test tool first, never a payment tool. D1 protects the stored data at rest. This change does not configure Access or enable the production feature.
+
+Local JWT tests use temporary keys, not the account's real identity provider. The account reported Access not enabled during setup. The new tables were applied only to the existing MarketNow QA database; real application bindings, a reviewer login, and a full real-identity pilot remain release prerequisites.

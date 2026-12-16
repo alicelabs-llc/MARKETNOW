@@ -1,3 +1,86 @@
+const currentReview={
+  "service": "MarketNow",
+  "artifact": "Bounded OWASP mapping review",
+  "status": "limited_self_assessment",
+  "reviewed_at": "2026-12-16",
+  "standard": "https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet",
+  "archive": "https://marketnow.site/api/owasp",
+  "scope": "The 12 IDs are MarketNow's own mapping, not an official OWASP certification scheme. Results apply only to the named artifacts, methods and environments. No control is claimed fully implemented based on these checks.",
+  "controls": [
+    {
+      "id": "OC-01",
+      "status": "partially_verified",
+      "finding": "Published npm 1.16.2 produced a stable fingerprint for an unchanged synthetic tool and detected a benign description change, in three fresh processes. No runtime pin enforcement tested.",
+      "evidence": "https://www.npmjs.com/package/marketnow-mcp/v/1.16.2"
+    },
+    {
+      "id": "OC-02",
+      "status": "not_revalidated",
+      "finding": "Least-privilege enforcement and capabilities were not verified end to end."
+    },
+    {
+      "id": "OC-03",
+      "status": "not_revalidated",
+      "finding": "Current credential handling and log redaction were not independently tested."
+    },
+    {
+      "id": "OC-04",
+      "status": "not_revalidated",
+      "finding": "Current command execution isolation and enforcement were not independently tested."
+    },
+    {
+      "id": "OC-05",
+      "status": "historical_evidence_only",
+      "finding": "Pinned source uses signature verification over canonical data. Current issuer policy and deployment coverage were not established.",
+      "evidence": "https://github.com/eddyflores100-lang/marketnow/blob/fedfaf2241ca55814a8c08f28f013303bdb865fb/aep-marketplace/api/atc.js"
+    },
+    {
+      "id": "OC-06",
+      "status": "historical_evidence_only",
+      "finding": "Pinned historical revocation-list signature verified in three offline runs. That says nothing about current freshness or responder evidence.",
+      "evidence": "https://github.com/eddyflores100-lang/marketnow/tree/fedfaf2241ca55814a8c08f28f013303bdb865fb/aep-marketplace/public/uta/revocations"
+    },
+    {
+      "id": "OC-07",
+      "status": "not_revalidated",
+      "finding": "Current coverage of untrusted tool metadata and outputs was not independently tested."
+    },
+    {
+      "id": "OC-08",
+      "status": "not_revalidated",
+      "finding": "A prior synthetic approval demonstration is not evidence that production sensitive actions require human approval."
+    },
+    {
+      "id": "OC-09",
+      "status": "not_revalidated",
+      "finding": "Current completeness, persistence, and cryptographic coverage of execution audit records were not established."
+    },
+    {
+      "id": "OC-10",
+      "status": "partially_verified",
+      "finding": "Published npm 1.16.2 returned structured results for search, details and recommendations; a harmless out-of-range limit returned structured INVALID_ARGUMENT in three runs. Other tools and the remote transport were not comprehensively tested.",
+      "evidence": "https://github.com/alicelabs-llc/MARKETNOW/commit/b901c7ca9248f546755032e03272c628f974b73b"
+    },
+    {
+      "id": "OC-11",
+      "status": "not_revalidated",
+      "finding": "No current supply-chain and SBOM completeness audit was performed."
+    },
+    {
+      "id": "OC-12",
+      "status": "partially_verified",
+      "finding": "HTTPS and HSTS observed on the public MCP endpoint and the catalog and matrix routes. JSON and nosniff observed on the catalog and matrix routes. No current session-policy or complete header compliance claim.",
+      "evidence": "https://marketnow.site/api/skills.json"
+    }
+  ],
+  "summary": {
+    "total": 12,
+    "partially_verified": 3,
+    "historical_evidence_only": 2,
+    "not_revalidated": 7,
+    "fully_validated": 0
+  }
+};
 const report={
   "service": "MarketNow",
   "artifact": "MarketNow mapping to the OWASP MCP Security Cheat Sheet",
@@ -124,6 +207,7 @@ export default {fetch(req) {
  const head=req.method==='HEAD';
  if(!hosts.has(u.hostname)||!paths.has(u.pathname)) return send(404,{error:'NOT_FOUND'},head);
  if(req.method!=='GET'&&!head) return send(405,{error:'METHOD_NOT_ALLOWED'},false,{allow:'GET, HEAD'});
- if([...u.searchParams.keys()].some(k=>k!=='compliance')) return send(400,{error:'UNSUPPORTED_QUERY',message:'Only the archived global mapping is provided. This is not a per-skill assessment.'},head);
- return send(200,report,head);
+ if([...u.searchParams.keys()].some(k=>k!=='compliance'&&k!=='review')) return send(400,{error:'UNSUPPORTED_QUERY',message:'Only the archived global mapping is provided. This is not a per-skill assessment.'},head);
+ if(u.searchParams.has('review')) return send(200,currentReview,head);
+ return send(200,{...report,current_review_url:'https://marketnow.site/api/owasp?review'},head);
 }};

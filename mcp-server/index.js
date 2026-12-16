@@ -23,7 +23,6 @@
  *   9. marketnow_mint_referral         — mint ref_xxxxxxxx (5% commission)
  *  10. marketnow_lookup_referral       — referral stats (clicks, installs, earnings)
  *  11. marketnow_recommend_skills      — AI-ranked skill recommendations for a task
- *  12. marketnow_get_owasp_compliance  — OWASP MCP Cheat Sheet compliance status
  *  13. marketnow_verify_atc_spec       — verify ANY ATC against the ATC/1.0 spec (NEW)
  *  14. marketnow_check_revocation      — OCSP-style revocation status (card_id | kid) (NEW)
  *  15. marketnow_fingerprint_tool      — TFP-1.0 tool fingerprinting + drift detection (NEW)
@@ -154,12 +153,6 @@ async function fetchManifest() {
 async function fetchCategories() {
   const res = await fetch(`${API_BASE}/categories.json`);
   if (!res.ok) throw new Error(`Failed to fetch categories: HTTP ${res.status}`);
-  return res.json();
-}
-
-async function fetchOwaspCompliance() {
-  const res = await fetch(`${API_BASE}/owasp`);
-  if (!res.ok) throw new Error(`Failed to fetch OWASP compliance: HTTP ${res.status}`);
   return res.json();
 }
 
@@ -804,24 +797,6 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       },
     },
 
-    // ── 12. OWASP compliance (NEW v1.8.0) ─────────────────────────────────
-    {
-      name: 'marketnow_get_owasp_compliance',
-      description:
-        'Get MarketNow\'s alignment with the OWASP MCP Cheat Sheet (12 controls — tool fingerprinting, capability declarations, least-privilege, output validation, etc.). Also returns the live tool fingerprint (SHA-256) and capability manifest (filesystem/network/shell/credentials/process inference) for any registered skill. Use this BEFORE invoking a skill whose blast radius you need to bound — it tells you exactly what filesystem, network, shell, and credential access that skill is capable of.',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          skill_id: {
-            type: 'string',
-            pattern: PATTERNS.skill_id.source,
-            description: 'Optional skill ID to fetch the per-tool SHA-256 fingerprint and inferred capability manifest. If omitted, returns only the global compliance matrix.',
-          },
-        },
-        required: [],
-      },
-    },
-
     // ── 13. ATC/1.0 Spec Verifier (SECURITY v1.11.0 — fail-closed trust model) ─
     {
       name: 'marketnow_verify_atc_spec',
@@ -970,9 +945,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         result = await recommendSkills(validated);
         break;
       }
-      case 'marketnow_get_owasp_compliance':
-        result = await fetchOwaspCompliance();
-        break;
+      case 'marketnow_get_owasp_compliance': {
+        const err = new Error('OWASP compliance data is not currently available. No compliance conclusion was made.');
+        err.code = 'FEATURE_UNAVAILABLE';
+        throw err;
+      }
       case 'marketnow_verify_atc_spec': {
         // ATC/1.0 spec verifier — accepts ANY ATC, not just MarketNow ones.
         // Self-contained: no network calls. Uses node:crypto + canonicalize.
@@ -1014,7 +991,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         result = await fingerprintToolDefs(args || {});
         break;
       default: {
-        const err = new Error(`Unknown tool: ${name}. Valid tools are 15 marketnow_* names — see ListTools.`);
+        const err = new Error(`Unknown tool: ${name}. See ListTools for available marketnow_* names.`);
         err.code = 'UNKNOWN_TOOL';
         throw err;
       }
@@ -1062,4 +1039,4 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 // ─── Start server ───────────────────────────────────────────────────────────
 const transport = new StdioServerTransport();
 await server.connect(transport);
-console.error(`MarketNow MCP Server v${PKG_VERSION} (license ${PKG_LICENSE}) running on stdio (15 tools, marketnow_* namespace, ATC/1.0 spec verifier)`);
+console.error(`MarketNow MCP Server v${PKG_VERSION} (license ${PKG_LICENSE}) running on stdio (marketnow_* namespace, ATC/1.0 spec verifier)`);

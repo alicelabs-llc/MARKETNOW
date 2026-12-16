@@ -1,6 +1,6 @@
 # MarketNow MCP Server
 
-> **Security infrastructure for AI agents.** 15 MCP tools — all under the `marketnow_*` namespace — that let Claude Desktop, Cursor, Cline, Continue, LangChain, and LlamaIndex agents search the marketplace, verify trust, consume the OWASP compliance API, verify ANY Agent Trust Card against the ATC/1.0 spec, check revocation status, and fingerprint tool surfaces — without execution errors or hallucinations.
+> **Security infrastructure for AI agents.** MCP tools — all under the `marketnow_*` namespace — that let Claude Desktop, Cursor, Cline, Continue, LangChain, and LlamaIndex agents search the marketplace, verify trust, verify ANY Agent Trust Card against the ATC/1.0 spec, check revocation status, and fingerprint tool surfaces.
 
 [![npm version](https://img.shields.io/npm/v/marketnow-mcp.svg)](https://www.npmjs.com/package/marketnow-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
@@ -109,7 +109,6 @@ Same `mcpServers` block — add it under Settings → MCP, or your project's `.m
 | 9 | `marketnow_mint_referral` | Mint `ref_xxxxxxxx` (5% commission on referred purchases) |
 | 10 | `marketnow_lookup_referral` | Referral stats (clicks, installs, purchases, earnings) |
 | 11 | `marketnow_recommend_skills` | AI-ranked recommendations for a natural-language task |
-| 12 | `marketnow_get_owasp_compliance` | OWASP MCP Cheat Sheet (12 controls) + SHA-256 tool fingerprint + capability manifest (filesystem/network/shell/credentials/process) |
 | 13 | `marketnow_verify_atc_spec` | **ATC/1.0 spec verifier (v1.11.0 — fail-closed trust model)** — accepts ANY Agent Trust Card (any issuer). Default TRUST mode: `ca_public_key` (out-of-band trusted CA) is REQUIRED — without it the result is DENY/CONFIGURATION_ERROR; if the card sets `revocation_check_required=true`, `revocation_status` evidence is REQUIRED — no evidence → DENY. `mode:'self_described'` (explicit opt-in) verifies the signature math against the card-embedded key and is labeled NOT a trust decision. Verifies all 8 required controls (ATC-001 through ATC-008) + `verification_mode`/`trust_decision` fields. Self-contained: `node:crypto` + RFC 8785 JCS + Ed25519 (RFC 8032). Makes this package the LIVE REFERENCE IMPLEMENTATION of the ATC/1.0 specification. |
 
 ### Strict inputSchema (Rule C in practice)
@@ -159,8 +158,6 @@ After the MCP config is loaded, ask Claude:
   → Claude calls `marketnow_search_skills` with `category="Security"`, `sort_by="sentinel_desc"`
 - *"Verify the ATC for the agent that published this skill"*
   → Claude calls `marketnow_verify_trust` with `card_id="ATC-2026-7777670"`
-- *"What OWASP MCP controls does this skill comply with? Does it touch the filesystem?"*
-  → Claude calls `marketnow_get_owasp_compliance` with `skill_id="mn-gen-00003"`
 - *"Verify this ATC from a third-party CA against the open ATC/1.0 spec"*
   → Claude calls `marketnow_verify_atc_spec` with `atc={...the card envelope...}` — returns per-control pass/fail + signature verification result
 
@@ -176,6 +173,10 @@ The server fetches `https://marketnow.site/api/skills.json` (cached 1 hour) and 
 - **`isError: true`** on every failure path (Rule D)
 
 ---
+
+## Compliance data
+
+The OWASP compliance lookup is not advertised because the upstream JSON dataset is currently unavailable. The result is unknown, not compliant or non-compliant. Local tool fingerprinting remains available.
 
 ## Pricing
 
@@ -205,7 +206,6 @@ Full audit report — including the 4-rule checklist, smoke-test commands, and t
 - **GitHub:** https://github.com/alicelabs-llc/MARKETNOW
 - **npm:** https://www.npmjs.com/package/marketnow-mcp
 - **Audit:** https://marketnow.site/api/audit-report.json
-- **OWASP compliance:** https://marketnow.site/api/owasp
 - **Trust API:** https://marketnow.site/api/trust-score
 - **Interceptor:** https://marketnow.site/api/interceptor
 - **ATC CA key:** https://marketnow.site/api/atc?action=ca-key

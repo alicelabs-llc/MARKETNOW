@@ -1,15 +1,15 @@
 # MarketNow MCP Server
 
-> **Security infrastructure for AI agents.** 15 MCP tools — all under the `marketnow_*` namespace — that let Claude Desktop, Cursor, Cline, Continue, LangChain, and LlamaIndex agents search the marketplace, verify trust, consume the OWASP compliance API, verify ANY Agent Trust Card against the ATC/1.0 spec, check revocation status, and fingerprint tool surfaces — without execution errors or hallucinations.
+> **Security infrastructure for AI agents.** 15 MCP tools — all under the `marketnow_*` namespace — that let Claude Desktop, Cursor, Cline, Continue, LangChain, and LlamaIndex agents search the marketplace, verify trust, consume the OWASP compliance API, verify ANY Agent Trust Card against the ATC/1.0 spec, check revocation status, and fingerprint tool surfaces — with structured input schemas and error responses. Always inspect actual tool results and apply your own authorization policy.
 
 [![npm version](https://img.shields.io/npm/v/marketnow-mcp.svg)](https://www.npmjs.com/package/marketnow-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-ghcr.io%2Falicelabs--llc%2Fmarketnow--mcp-2496ED?logo=docker&logoColor=white)](./../integrations/docker/README.md)
-[![Audit: PASS](https://img.shields.io/badge/Audit-1.16.2%20PASS-brightgreen)](./AUDIT.md)
+[Audit record (historical scope)](./AUDIT.md)
 
 ---
 
-## Why v1.11.0 is a security release (fail-closed trust)
+## Trust verification model (introduced in v1.11.0)
 
 Agents do not read human documentation at runtime — they read the JSON-Schema returned by `tools/list`. v1.7.0 had `search_skills`, `get_skill`, etc., with no namespace prefix and several free-form string fields. That ambiguity caused LLM tool-call failures. v1.10.0 fixed that with **four golden rules** (see [`AUDIT.md`](./AUDIT.md)) and added the ATC/1.0 spec verifier.
 
@@ -23,7 +23,7 @@ Agents do not read human documentation at runtime — they read the JSON-Schema 
 |---|------|--------------|
 | A | Deterministic tool names with `marketnow_` prefix | All 15 tools use the prefix |
 | B | Intent-oriented descriptions (WHEN/WHY, not WHAT) | Every description rewritten |
-| C | Strict JSON-Schema (`type` + `enum` + `pattern` + bounds) | No `any` left anywhere |
+| C | Strict JSON-Schema (`type` + `enum` + `pattern` + bounds) | Explicit constraints |
 | D | Structured `{ content, isError }` responses with taxonomy | `INVALID_ARGUMENT` / `NOT_FOUND` / `UNKNOWN_TOOL` / `INTERNAL_ERROR` |
 | E | Fail-closed trust verification (v1.11.0) | Trusted CA required · revocation evidence required · self-described mode clearly separated |
 
@@ -61,7 +61,7 @@ docker run -i --rm ghcr.io/alicelabs-llc/marketnow-mcp:1.16.2
 ```
 
 Any MCP client that can spawn a Docker stdio process can use this. The
-image is built, handshake-tested and published by CI from this repository
+image is configured to build and undergo a handshake test in CI from this repository; verify the published tag and access before use
 (`integrations/docker/README.md` has the full hardening model and the
 one-time `docker login ghcr.io` note for private-package pulls). It is also
 the payload for the Docker MCP Toolkit:
@@ -101,7 +101,7 @@ Same `mcpServers` block — add it under Settings → MCP, or your project's `.m
 | 1 | `marketnow_search_skills` | Search marketplace by query / category / price / sort |
 | 2 | `marketnow_get_skill` | Full metadata for one skill by ID or slug |
 | 3 | `marketnow_list_categories` | Marketplace taxonomy with live counts |
-| 4 | `marketnow_get_manifest` | Marketplace metadata + security metrics (1.2M checks, 1,030 threats, 80 quarantined) |
+| 4 | `marketnow_get_manifest` | Marketplace metadata + security metrics (live values; see public statistics) |
 | 5 | `marketnow_get_install_command` | `npx` install command for a skill |
 | 6 | `marketnow_verify_trust` | Verify an Agent Trust Card (Ed25519, RFC 8032) |
 | 7 | `marketnow_verify_receipt` | Verify a signed delivery proof (`rcpt_*`) |
@@ -111,10 +111,12 @@ Same `mcpServers` block — add it under Settings → MCP, or your project's `.m
 | 11 | `marketnow_recommend_skills` | AI-ranked recommendations for a natural-language task |
 | 12 | `marketnow_get_owasp_compliance` | OWASP MCP Cheat Sheet (12 controls) + SHA-256 tool fingerprint + capability manifest (filesystem/network/shell/credentials/process) |
 | 13 | `marketnow_verify_atc_spec` | **ATC/1.0 spec verifier (v1.11.0 — fail-closed trust model)** — accepts ANY Agent Trust Card (any issuer). Default TRUST mode: `ca_public_key` (out-of-band trusted CA) is REQUIRED — without it the result is DENY/CONFIGURATION_ERROR; if the card sets `revocation_check_required=true`, `revocation_status` evidence is REQUIRED — no evidence → DENY. `mode:'self_described'` (explicit opt-in) verifies the signature math against the card-embedded key and is labeled NOT a trust decision. Verifies all 8 required controls (ATC-001 through ATC-008) + `verification_mode`/`trust_decision` fields. Self-contained: `node:crypto` + RFC 8785 JCS + Ed25519 (RFC 8032). Makes this package the LIVE REFERENCE IMPLEMENTATION of the ATC/1.0 specification. |
+| 14 | `marketnow_check_revocation` | Check revocation evidence where supported; follow the live tool schema. |
+| 15 | `marketnow_fingerprint_tool` | Inspect the fingerprint of a tool surface; follow the live tool schema. |
 
 ### Strict inputSchema (Rule C in practice)
 
-Every input parameter declares `type` + `description`, plus one of:
+The following examples describe schema constraints; consult the current tool schema. Input parameters declare `type` + `description`, plus one of:
 
 - **`enum`** on categorical fields — `category` (11 known values), `sort_by` (5), `sort_order` (2)
 - **`pattern`** on IDs — `skill_id`, `card_id`, `receipt_id`, `ref_code`, `agent_id`, `repo_url`
@@ -145,11 +147,11 @@ Runtime validates every pattern with the same regex declared in the schema — n
 }
 ```
 
-No stack traces are leaked — only `err.message` + `err.code` + a contextual hint.
+The server returns contextual error information including `err.message` + `err.code` + a contextual hint.
 
 ---
 
-## Example: agent-side usage
+## Example: agent-side usage (illustrative; use live tools/list schemas)
 
 After the MCP config is loaded, ask Claude:
 
@@ -168,7 +170,7 @@ After the MCP config is loaded, ask Claude:
 
 ## How it works
 
-The server fetches `https://marketnow.site/api/skills.json` (cached 1 hour) and proxies reads to the public MarketNow REST API. No API key required for read operations. ATC verification, referral minting, and skill submission hit signed POST endpoints.
+The server fetches `https://marketnow.site/api/skills.json` (cached 1 hour) and proxies reads to the public MarketNow REST API. Read operations are documented as not requiring an API key. Mutating or sensitive operations have separate requirements; review the live schema and endpoint policies first.
 
 - **No API key** for reads
 - **1-hour cache** on the skill catalog
@@ -177,25 +179,15 @@ The server fetches `https://marketnow.site/api/skills.json` (cached 1 hour) and 
 
 ---
 
-## Pricing
+## Pricing and availability
 
-MarketNow is **security infrastructure**, not a marketplace. The marketplace (9,248 MCP skills, all free to install) is distribution. The product is Sentinel — a 10-layer security audit pipeline.
-
-| Tier | Price | What you get |
-|------|-------|--------------|
-| Free | $0 | Basic Sentinel scan, trust score, public report |
-| Developer | $49–99 | Deep static analysis, dependency analysis, malware scan, prompt injection, sandbox, signed report |
-| Professional | $199–499 | Deep audit, runtime testing, remediation, Trust Card, re-audit |
-| Continuous | $99–499/mo | Continuous monitoring, CVE tracking, dependency drift, auto re-audit |
-| Enterprise | $5k–50k+/yr | Private MCP audits, custom policies, compliance evidence, API, dashboards, SLA |
-
-The MCP server itself is free to install and use. Tools #1–5 are read-only and free. Tools #6–12 hit endpoints that may require payment depending on the action (e.g. issuing an ATC requires a paid Trust Card allocation).
+The MCP package is free to install. Consult the live marketplace and the current tool schemas for availability, permissions and any charges that apply to hosted actions. Catalog counts and commercial offers can change; refer to the [live statistics](https://www.marketnow.site/api/stats.json) instead of the historical count.
 
 ---
 
 ## Audit
 
-Full audit report — including the 4-rule checklist, smoke-test commands, and the v1.7 → v1.8 → v1.9 change log — is in [`AUDIT.md`](./AUDIT.md). It ships inside the npm tarball.
+The historical self-audit covers its documented version and scope; it is not an independent certification of later releases. The checklist, smoke-test commands and historical change log are in [`AUDIT.md`](./AUDIT.md). It ships inside the npm tarball.
 
 ---
 
@@ -214,6 +206,6 @@ Full audit report — including the 4-rule checklist, smoke-test commands, and t
 
 ## License
 
-AliceLabs LLC Proprietary (MNNC-1.0). For licensing: legal@alicelabs.site
+The npm package declares MIT and includes its own [LICENSE](./LICENSE). The broader repository has a [separate proprietary license](../LICENSE); the package notice does not extend to unrelated proprietary components. For questions about license scope: legal@alicelabs.site
 
 Built by AliceLabs LLC (Wyoming, USA) — founder Edison Flores.

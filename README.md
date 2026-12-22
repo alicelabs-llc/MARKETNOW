@@ -1,142 +1,132 @@
-# MarketNow
+# MarketNow — Trust infrastructure for AI agents
 
-**Trust infrastructure for AI agents.** MarketNow reúne un servidor MCP, herramientas de verificación de confianza y una integración con un catálogo de skills para que los agentes puedan consultar información y validar evidencias antes de actuar.
+**Discover MCP tools. Inspect their permissions and provenance. Verify trust evidence before acting.**
 
-- **Marketplace:** https://marketnow.site
-- **MCP endpoint:** https://marketnow.site/api/mcp
-- **MCP package:** [marketnow-mcp en npm](https://www.npmjs.com/package/marketnow-mcp)
-- **Status:** https://status.marketnow.site
-- **MCP Registry:** [io.github.alicelabs-llc/marketnow](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alicelabs-llc%2Fmarketnow/versions/1.16.0)
+[![npm version](https://img.shields.io/npm/v/marketnow-mcp)](https://www.npmjs.com/package/marketnow-mcp)
+[![npm downloads](https://img.shields.io/npm/dm/marketnow-mcp)](https://www.npmjs.com/package/marketnow-mcp)
+[![MCP package: MIT](https://img.shields.io/badge/MCP%20package-MIT-blue)](mcp-server/LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/alicelabs-llc/MARKETNOW?style=social)](https://github.com/alicelabs-llc/MARKETNOW/stargazers)
 
-> Este repositorio contiene el servidor MCP, SDKs, integraciones y material de seguridad. El sitio del marketplace y sus pipelines de catálogo viven en el repositorio separado `eddyflores100-lang/marketnow`.
+[Explore the marketplace](https://marketnow.site) · [Live status](https://status.marketnow.site) · [Package documentation](mcp-server/README.md) · [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alicelabs-llc%2Fmarketnow/versions/1.16.2) · [Español](README.es.md) · [Report an issue](https://github.com/alicelabs-llc/MARKETNOW/issues)
 
-## Empieza por una búsqueda, no por una integración
+MarketNow connects a hosted MCP service, a searchable tool catalog, security screening, and cryptographic trust verification. It helps developers and agents make an informed decision **before installing a third-party tool**, instead of treating discovery or a valid signature as authorization.
 
-¿Estás evaluando una skill para tu agente? Abre el [catálogo de MarketNow](https://marketnow.site), busca una capacidad concreta —por ejemplo, gestión de incidencias— y revisa la ficha y sus instrucciones de instalación antes de habilitarla. Para repetir la consulta desde un cliente MCP, empieza por [la configuración del servidor](mcp-server/README.md) y usa las herramientas de búsqueda y consulta de metadatos.
+## Try it in under a minute
 
-Para comprobar credenciales, distingue una firma válida de una decisión de confianza. El modo de confianza requiere una clave de CA obtenida por un canal independiente y, cuando corresponda, evidencia de revocación. Un registro en el catálogo no sustituye la revisión de los permisos que tendrá la herramienta.
+**Browse without installing anything:** open the [marketplace](https://marketnow.site), search for a concrete capability such as issue tracking, and inspect the listing's provenance, security evidence and installation instructions.
 
-[Ver estado del servicio](https://status.marketnow.site) · [Paquete MCP](https://www.npmjs.com/package/marketnow-mcp) · [Reportar un problema reproducible](https://github.com/alicelabs-llc/MARKETNOW/issues)
+**Connect an MCP client:** choose a transport supported by your client.
 
-Si el flujo te resulta útil, una estrella te ayuda a volver al repositorio.
-
-## Qué contiene este repositorio
-
-| Área | Responsabilidad |
+| Remote · Streamable HTTP | Local · stdio |
 | --- | --- |
-| `mcp-server/` | Paquete npm `marketnow-mcp`, herramientas MCP y validación de confianza |
-| `atc-sdk/` | SDK relacionado con Agent Trust Cards |
-| `atc-python/`, `atc-rust/` | Implementaciones y utilidades por lenguaje |
-| `integrations/` | Configuraciones y guías para clientes MCP |
-| `docker/` | Artefactos de distribución para Docker MCP |
-| `scripts/` | Comprobaciones, generación de índices y tareas de mantenimiento |
-| `docs/` | Especificaciones, ejemplos, guías y material de auditoría |
+| `https://marketnow.site/api/mcp` | `npx -y marketnow-mcp` |
+| No local package installation required | Node.js 18+ required; starts an MCP process |
 
-Consulta los README de cada subproyecto antes de asumir que un comando o requisito del servidor también aplica a los SDKs.
-
-## Servidor MCP
-
-El paquete publicable está en `mcp-server/`. Su versión fuente se declara en `mcp-server/package.json` (actualmente **1.16.2**).
-
-El servidor expone 15 herramientas con prefijo `marketnow_*`. Entre sus capacidades se encuentran:
-
-- Buscar skills y consultar sus metadatos.
-- Consultar categorías y manifiestos del catálogo.
-- Obtener instrucciones de instalación.
-- Verificar Agent Trust Cards y recibos firmados.
-- Consultar revocación y datos de confianza.
-- Revisar controles de seguridad y huellas de herramientas.
-- Enviar skills y consultar referencias.
-
-La lista exacta, los esquemas de entrada, los modos de verificación y los ejemplos de configuración se mantienen en **[mcp-server/README.md](mcp-server/README.md)**. Ese documento es la referencia operativa del paquete; evita duplicar aquí una lista que pueda quedar desactualizada.
-
-### Instalar con npx
-
-```bash
-npx -y marketnow-mcp
-```
-
-### Ejecutar desde el repositorio
-
-```bash
-cd mcp-server
-npm install
-npm start
-```
-
-El servidor usa el transporte y la configuración documentados por el paquete. Para clientes como Claude Desktop, Cursor o Cline, sigue las guías específicas en [integrations](integrations/).
-
-### Docker
-
-```bash
-docker run -i --rm ghcr.io/alicelabs-llc/marketnow-mcp:1.16.2
-```
-
-Comprueba la etiqueta publicada y los requisitos de acceso del paquete antes de desplegar en producción. La integración Docker tiene una prueba de handshake MCP en CI.
-
-## Conectar un cliente MCP por HTTP
-
-Para clientes que admiten MCP mediante Streamable HTTP, la URL publicada es:
-
-```text
-https://marketnow.site/api/mcp
-```
-
-Ejemplo de configuración (adapta la estructura al cliente):
+For Claude Desktop or another stdio client, add the following configuration:
 
 ```json
 {
   "mcpServers": {
     "marketnow": {
-      "url": "https://marketnow.site/api/mcp"
+      "command": "npx",
+      "args": ["-y", "marketnow-mcp"]
     }
   }
 }
 ```
 
-El endpoint alojado informa `serverInfo.version: 4.0.0` al inicializar una sesión MCP. Esa versión corresponde al despliegue web; el paquete npm y la imagen Docker tienen su propio ciclo de versiones.
+For a compatible remote client, use its Streamable HTTP configuration and the endpoint above. See the [client integration guides](integrations/) for client-specific details.
 
-## Arquitectura de repositorios
+**Example request:** “Find a tool that can query PostgreSQL. Show its provenance, relevant security evidence and installation instructions, but do not install it.”
 
-El ecosistema se divide por responsabilidad para evitar mezclar el producto, el catálogo y el protocolo:
+An agent can use the following read-only tool sequence:
 
-| Repositorio | Propietario funcional |
+```json
+{"name":"marketnow_search_skills","arguments":{"query":"query postgres","limit":5}}
+```
+
+Choose an actual returned skill ID, then look up its metadata with `marketnow_get_skill`. Review capabilities and the evidence before requesting installation instructions. No automatic installation is necessary.
+
+## How the decision flow works
+
+```mermaid
+flowchart LR
+  A["AI agent or developer"] --> B["MarketNow MCP"]
+  B --> C["Search and inspect catalog"]
+  C --> D["Review provenance and security evidence"]
+  D --> E["Verify signed evidence when available"]
+  E --> F{"Authorize in your own policy?"}
+  F -->|Yes| G["Install separately with reviewed permissions"]
+  F -->|No or unknown| H["Stop / investigate"]
+```
+
+The diagram is conceptual. MarketNow supplies evidence; it does not replace the caller's authorization policy.
+
+## What is in the system?
+
+| Capability | Purpose |
 | --- | --- |
-| `alicelabs-llc/MARKETNOW` (este repositorio) | Servidor MCP, SDKs, integraciones y herramientas de confianza |
-| `eddyflores100-lang/marketnow` | Sitio del marketplace, datos del catálogo y pipelines de publicación |
-| `alicelabs-llc/universal-trust-adapter` | Especificación y adaptadores del protocolo UTA |
-| `alicelabs-llc/marketnow-submissions` | Cola de propuestas públicas |
-| `alicelabs-llc/status` | Página de estado |
+| Discovery | Search and compare MCP-compatible skills and inspect installation metadata. |
+| Sentinel | Security screening and version-specific findings; an indexed record is not proof of a clean runtime. |
+| Agent Trust Cards (ATC) | Verify signatures and trust controls against an independently obtained trusted CA key, with revocation evidence where required. |
+| Tool fingerprints | Inspect a tool capability surface and detectable changes. |
+| Signed receipts | Verify evidence associated with delivery or other supported actions. |
 
-## Desarrollo y validación
+The package exposes 15 namespaced MCP tools. The [package README](mcp-server/README.md) lists all tools and transport details. On launch, the local package and hosted server may report different versions: they have separate release cycles.
 
-El CI de integraciones verifica la construcción de Docker, realiza un handshake MCP por stdio, comprueba la consistencia de versiones y valida la presencia de los artefactos para Cline, Cursor y Docker MCP.
+## Verified quickstart
 
-Para el servidor MCP:
+On 2026-12-22 we installed the **published** npm package `marketnow-mcp@1.16.2` in an isolated temporary environment and performed a stdio JSON-RPC handshake:
+
+```text
+initialize: marketnow 1.16.2
+tools/list: 15 tools
+first: marketnow_search_skills
+last:  marketnow_fingerprint_tool
+Result: PASS
+```
+
+This verifies installation and discovery of tools, not successful execution of every tool or the hosted endpoint. See [GitHub Actions](.github/workflows/) for repository tests.
+
+For current catalog size and audit counts, consult the [public statistics API](https://www.marketnow.site/api/stats.json). The npm package received [1,263 downloads](https://api.npmjs.org/downloads/point/2026-11-22:2026-12-21/marketnow-mcp) from 2026-11-22 through 2026-12-21. Downloads are not unique users, active agents or verified customer installations.
+
+## Architecture and developer navigation
+
+| Where | What to read or use |
+| --- | --- |
+| [mcp-server/](mcp-server/) | npm MCP server, tool schemas, trust verification, installation and tests |
+| [atc-sdk/](atc-sdk/), [atc-python/](atc-python/), [atc-rust/](atc-rust/) | Agent Trust Card SDK and language implementations |
+| [integrations/](integrations/) | Cline, Cursor, Docker and other client configuration |
+| [docs/](docs/) | Protocol documentation, examples and evidence |
+| [scripts/](scripts/) | Repository validation and maintenance scripts |
+| [universal-trust-adapter](https://github.com/alicelabs-llc/universal-trust-adapter) | ATC/1.0 protocol and trust adapters |
+| [marketplace site](https://github.com/eddyflores100-lang/marketnow) | Catalog frontend and publication pipelines |
+| [marketnow-submissions](https://github.com/alicelabs-llc/marketnow-submissions) | Public submission queue |
+| [status](https://status.marketnow.site) | Hosted service availability |
+
+To run the package from source, consult component-specific requirements:
 
 ```bash
 cd mcp-server
 npm install
 npm test
+npm start
 ```
 
-Para las comprobaciones del ecosistema, revisa los workflows de [GitHub Actions](.github/workflows/) y ejecuta cada script desde la raíz según su documentación. No existe un único comando de instalación que prepare automáticamente todos los subproyectos y sus toolchains.
+The Docker instructions, including requirements for accessing the image, are in [integrations/docker](integrations/docker/README.md). Check the currently published tag before production use.
 
-## Seguridad y modelo de confianza
+## Trust, limits, and security
 
-La verificación criptográfica no equivale por sí sola a confiar en un emisor. En particular, una clave incluida dentro de una credencial no debe tratarse automáticamente como una raíz de confianza. El servidor documenta los requisitos de clave de CA confiable, evidencia de revocación y el modo explícito de verificación auto-descrita.
+- A signature can be mathematically valid without proving that the issuer should be trusted.
+- In trust mode, use a trusted CA key obtained outside the card and verify revocation evidence when required. Self-described verification is not a trust decision.
+- Review results against the exact package version and your own policy. Never rely solely on a score, listing or certificate.
+- For private security reports, contact [support@alicelabs.site](mailto:support@alicelabs.site); do not publish credentials or exploit details in an issue. See [audit record](mcp-server/AUDIT.md) and [verification log](mcp-server/VERIFICATION-LOG.md) for scope and methodology.
+- [Contributions](CONTRIBUTING.md) are welcome, subject to the applicable contribution and license terms.
 
-- [Auditoría del servidor MCP](mcp-server/AUDIT.md)
-- [Registro de verificación](mcp-server/VERIFICATION-LOG.md)
-- [Política de seguridad](SECURITY.md)
-- [Guía de contribución](CONTRIBUTING.md)
+## Licensing
 
-Usa claves confiables obtenidas por un canal independiente y verifica el estado de revocación cuando el formato lo requiera. No uses un resultado de modo auto-descrito como una decisión de confianza.
+This is a mixed-license repository. The `marketnow-mcp` npm package declares MIT and ships [mcp-server/LICENSE](mcp-server/LICENSE). The root repository has a separate [proprietary license](LICENSE) for the broader codebase. These notices must be read in their respective scopes; this README does not grant extra rights, change terms, or authorize reuse of proprietary components. For questions about scope or commercial licensing: [legal@alicelabs.site](mailto:legal@alicelabs.site).
 
-## Datos del marketplace
+---
 
-Los recuentos del catálogo, los estados de escaneo y las métricas operativas cambian con los pipelines. Consulta la [API pública de estadísticas](https://www.marketnow.site/api/stats.json) para obtener valores actuales; este README evita fijar cifras que se vuelven obsoletas.
-
-## Licencia
-
-El repositorio principal se distribuye bajo los términos indicados en [LICENSE](LICENSE). El paquete `mcp-server` incluye su propio archivo [LICENSE](mcp-server/LICENSE); revisa ambos documentos antes de reutilizar o redistribuir componentes.
+**Built by AliceLabs LLC.** If the search, verification workflow or package helps you, [star MarketNow on GitHub](https://github.com/alicelabs-llc/MARKETNOW) so you can follow its development.

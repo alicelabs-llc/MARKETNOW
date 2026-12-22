@@ -72,7 +72,7 @@ The diagram is conceptual. MarketNow supplies evidence; it does not replace the 
 | Tool fingerprints | Inspect a tool capability surface and detectable changes. |
 | Signed receipts | Verify evidence associated with delivery or other supported actions. |
 
-The package exposes 15 namespaced MCP tools. The [package README](mcp-server/README.md) lists all tools and transport details. On launch, the local package and hosted server may report different versions: they have separate release cycles.
+The package exposes 15 namespaced MCP tools. The [package README](mcp-server/README.md) lists all tools and transport details. The hosted endpoint `https://marketnow.site/api/mcp` reports `serverInfo.version: 4.0.0` (version consistency gate); this is separate from the local npm package version **1.16.2**. The hosted service and npm/Docker release have separate version cycles. Check the live handshake for the current hosted version.
 
 ## Verified quickstart
 

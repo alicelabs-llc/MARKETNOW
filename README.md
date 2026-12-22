@@ -94,7 +94,7 @@ Ejemplo de configuración (adapta la estructura al cliente):
 }
 ```
 
-La disponibilidad del endpoint alojado es independiente de ejecutar el paquete localmente.
+El endpoint alojado informa `serverInfo.version: 4.0.0` al inicializar una sesión MCP. Esa versión corresponde al despliegue web; el paquete npm y la imagen Docker tienen su propio ciclo de versiones.
 
 ## Arquitectura de repositorios
 

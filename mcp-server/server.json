@@ -41,7 +41,7 @@
       "transport": {
         "type": "stdio"
       },
-      "run_command": "docker run -i --rm ghcr.io/alicelabs-llc/marketnow-mcp:1.16.1"
+      "run_command": "docker run -i --rm ghcr.io/alicelabs-llc/marketnow-mcp:1.16.2"
     }
   ],
   "remotes": [

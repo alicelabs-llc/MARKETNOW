@@ -204,8 +204,14 @@ if (clineAlt && !clineAlt.args?.includes(`ghcr.io/alicelabs-llc/marketnow-mcp:${
 const dockerPkg = (serverManifest.packages || []).find(p => p.registryType === 'docker');
 if (!dockerPkg || dockerPkg.identifier !== 'ghcr.io/alicelabs-llc/marketnow-mcp') {
   fail.push('mcp-server/server.json must declare the docker package ghcr.io/alicelabs-llc/marketnow-mcp');
-} else if (dockerPkg.version !== npmVersion) {
-  fail.push(`mcp-server/server.json docker package version (${dockerPkg.version}) != package.json (${npmVersion})`);
+} else {
+  if (dockerPkg.version !== npmVersion) {
+    fail.push(`mcp-server/server.json docker package version (${dockerPkg.version}) != package.json (${npmVersion})`);
+  }
+  const declaredRef = `${dockerPkg.identifier}:${npmVersion}`;
+  if (typeof dockerPkg.run_command !== "string" || !dockerPkg.run_command.split(/\s+/).includes(declaredRef)) {
+    fail.push(`mcp-server/server.json docker run_command must reference ${declaredRef}`);
+  }
 }
 
 // ─── 7. Registry root server.json (official MCP registry manifest) ──────────
